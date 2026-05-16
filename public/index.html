@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WA Chatbot Dashboard</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg: #0a0f0d;
+      --surface: #111816;
+      --border: #1e2e28;
+      --accent: #00e676;
+      --accent-dim: #00c85a;
+      --accent-glow: rgba(0, 230, 118, 0.15);
+      --text: #e8f5e9;
+      --text-muted: #607d6f;
+      --danger: #ff5252;
+      --warn: #ffab40;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 60% 50% at 50% -10%, rgba(0,230,118,0.08) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 40% at 90% 90%, rgba(0,230,118,0.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 0 30px var(--accent-glow);
+    }
+
+    .logo-text {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Status bar */
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+      transition: all 0.3s;
+    }
+
+    .status-dot.connected { background: var(--accent); box-shadow: 0 0 12px var(--accent); animation: pulse 2s infinite; }
+    .status-dot.qr { background: var(--warn); box-shadow: 0 0 12px var(--warn); }
+    .status-dot.disconnected { background: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.85); }
+    }
+
+    .status-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .status-text strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* QR Area */
+    .qr-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .qr-frame {
+      position: relative;
+      width: 220px;
+      height: 220px;
+    }
+
+    .qr-frame::before, .qr-frame::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .qr-frame::before { top: -2px; left: -2px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+    .qr-frame::after { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+    .qr-frame-tl, .qr-frame-br {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .qr-frame-tl { top: -2px; right: -2px; border-width: 2px 2px 0 0; border-radius: 0 4px 0 0; }
+    .qr-frame-br { bottom: -2px; left: -2px; border-width: 0 0 2px 2px; border-radius: 0 0 0 4px; }
+
+    #qrImage {
+      width: 220px;
+      height: 220px;
+      border-radius: 12px;
+      display: none;
+    }
+
+    .qr-placeholder {
+      width: 220px;
+      height: 220px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .qr-placeholder .icon { font-size: 2rem; }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .qr-hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 280px;
+    }
+
+    /* Success state */
+    .success-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--accent-glow), transparent);
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      box-shadow: 0 0 40px var(--accent-glow);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .success-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    .success-desc {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    /* Steps */
+    .steps {
+      margin-top: 0.5rem;
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      padding: 0.875rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent);
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+
+    .step-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding-top: 0.3rem;
+    }
+
+    .step-text strong { color: var(--text); }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 1rem;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">🤖</div>
+        <div class="logo-text">WA<span>Bot</span></div>
+      </div>
+      <p class="subtitle">powered by groq ai</p>
+    </div>
+
+    <div class="card">
+      <div class="status-bar">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="status-text">Status: <strong id="statusText">Menghubungkan...</strong></div>
+      </div>
+
+      <div class="qr-area" id="qrArea">
+        <div class="qr-frame">
+          <div class="qr-frame-tl"></div>
+          <div class="qr-frame-br"></div>
+          <div class="qr-placeholder" id="qrPlaceholder">
+            <div class="spinner" id="loadingSpinner"></div>
+            <span id="placeholderText" style="margin-top:0.5rem">Menunggu QR Code...</span>
+          </div>
+          <img id="qrImage" src="" alt="QR Code" />
+        </div>
+        <p class="qr-hint" id="qrHint">
+          QR Code akan muncul dalam beberapa saat.<br/>Scan menggunakan WhatsApp di HP kamu.
+        </p>
+      </div>
+
+      <div class="qr-area" id="successArea" style="display:none;">
+        <div class="success-icon">✓</div>
+        <div class="success-title">Bot Aktif!</div>
+        <p class="success-desc">
+          WhatsApp berhasil terhubung.<br/>
+          Bot siap menerima dan membalas pesan.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-text">Buka <strong>WhatsApp</strong> di HP kamu</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-text">Tap menu <strong>⋮ → Perangkat Tertaut</strong></div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-text">Tap <strong>"Tautkan Perangkat"</strong> lalu scan QR di atas</div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-text">Kirim pesan <strong>!help</strong> ke nomor bot untuk test</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">wa-chatbot-groq &bull; deploy ready for railway</div>
+  </div>
+
+  <script>
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const qrImage = document.getElementById('qrImage');
+    const qrPlaceholder = document.getElementById('qrPlaceholder');
+    const qrArea = document.getElementById('qrArea');
+    const successArea = document.getElementById('successArea');
+    const qrHint = document.getElementById('qrHint');
+
+    function setStatus(status) {
+      statusDot.className = 'status-dot';
+      if (status === 'ready') {
+        statusDot.classList.add('connected');
+        statusText.textContent = 'Terhubung & Aktif';
+        qrArea.style.display = 'none';
+        successArea.style.display = 'flex';
+      } else if (status === 'qr') {
+        statusDot.classList.add('qr');
+        statusText.textContent = 'Menunggu Scan QR';
+      } else {
+        statusDot.classList.add('disconnected');
+        statusText.textContent = 'Terputus';
+      }
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        setStatus(data.status);
+        return data.status;
+      } catch { return 'disconnected'; }
+    }
+
+    async function fetchQR() {
+      try {
+        const res = await fetch('/api/qr');
+        const data = await res.json();
+        if (data.qr) {
+          qrImage.src = data.qr;
+          qrImage.style.display = 'block';
+          qrPlaceholder.style.display = 'none';
+          qrHint.textContent = 'Scan QR ini dengan WhatsApp di HP kamu';
+        } else {
+          qrImage.style.display = 'none';
+          qrPlaceholder.style.display = 'flex';
+        }
+      } catch {}
+    }
+
+    async function poll() {
+      const status = await fetchStatus();
+      if (status !== 'ready') await fetchQR();
+    }
+
+    poll();
+    setInterval(poll, 3000);
+  </script>
+</body>
+</html>
